@@ -62,29 +62,4 @@ jobs:
 
       - name: Mark Migration as Completed
         if: steps.check_status.outputs.already_migrated == 'false'
-        run: New-Item -ItemType File -Path "$env:USERPROFILE\.mattermost_migration_completed" -Force
-
-      - name: Deploy Upgraded Stack
-        env:
-          DB_POSTGRES_PASSWORD: ${{ secrets.DB_POSTGRES_PASSWORD }}
-        run: |
-          Write-Host "Stopping legacy MySQL if running..."
-          if (docker ps -a --format "{{.Names}}" | Select-String -Quiet "^mattermost-mysql$") {
-            docker rm -f mattermost-mysql
-          }
-          Write-Host "Launching Upgraded Mattermost Stack..."
-          docker compose -f $env:COMPOSE_FILE up -d --build --remove-orphans
-          Write-Host "Waiting for Mattermost to apply internal database updates..."
-          Start-Sleep -Seconds 30
-
-      - name: Run Health Checks & Verify Data
-        run: |
-          Write-Host "Running Smoke Tests..."
-          try {
-            Invoke-WebRequest -Uri "http://localhost:8065/api/v4/system/ping" -UseBasicParsing -ErrorAction Stop | Out-Null
-            Write-Host "Mattermost upgraded successfully and running on Postgres!"
-          } catch {
-            Write-Host "Application health check failed. Fetching logs..."
-            docker compose -f $env:COMPOSE_FILE logs
-            exit 1
-          }
+        run: New-Item -ItemType File -Path "$env:USERPROFILE\.mattermost_migration_
